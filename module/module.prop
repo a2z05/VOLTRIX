@@ -1,7 +1,7 @@
 id=voltrix
 name=VOLTRIX
-version=1.0.14
-versionCode=14
+version=2.0.0
+versionCode=200
 author=a2z
 description=67W full-charge unlock with guaranteed boot-time apply, thermal gate control and a companion app. Replaces the old WebUI.
 updateJson=
