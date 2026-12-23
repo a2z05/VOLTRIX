@@ -1,0 +1,34 @@
+# Migrated from the original VOLTRIX Xiaomi/Qualcomm profile.
+# Thermal-removal and vendor-throttle overrides are deliberately not exposed.
+config_version = 2
+profile = "normal"
+slow_duration_hours = 4
+charge_limit_percent = 0
+charge_limit_hysteresis = 5
+popup_enabled = true
+
+[fast]
+level_value = "16"
+current_ma = 13400
+
+[normal]
+level_value = "12"
+current_ma = 5000
+
+[slow]
+level_value = "5"
+current_ma = 1500
+
+[night]
+enabled = false
+target_percent = 80
+finish_by = "07:00"
+
+[hardware]
+charge_level_path = "/sys/class/power_supply/battery/charge_control_limit"
+input_current_path = "/sys/class/power_supply/battery/constant_charge_current"
+charging_enabled_path = "/sys/class/qcom-battery/input_suspend"
+charging_enabled_value = "0"
+charging_disabled_value = "1"
+current_unit = "microamp"
+max_current_ma = 13400

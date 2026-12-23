@@ -1,0 +1,9 @@
+/target/
+/build/
+*.zip
+*.log
+node_modules/
+.popup-build/
+local.properties
+.gradle/
+**/build/

@@ -1,0 +1,6 @@
+id=voltrix
+name=VOLTRIX
+version=2.0.1-rust
+versionCode=20100
+author=a2z05
+description=Event-driven Rust charging engine with KernelSU WebUI and Android popup companion
