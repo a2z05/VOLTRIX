@@ -20,6 +20,12 @@ import android.content.SharedPreferences
  * file so the card's on/off matches the last action taken.
  */
 class ChargeActionReceiver : BroadcastReceiver() {
+  companion object {
+    const val ACTION_FAST = "com.vnerxy.voltrix.ACTION_FAST"
+    const val ACTION_NORMAL = "com.vnerxy.voltrix.ACTION_NORMAL"
+    const val ACTION_SLOW = "com.vnerxy.voltrix.ACTION_SLOW"
+  }
+
 
   override fun onReceive(context: Context, intent: Intent) {
     when (intent.action) {
