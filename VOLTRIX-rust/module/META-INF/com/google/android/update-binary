@@ -1,0 +1,21 @@
+#!/sbin/sh
+OUTFD=$2
+ZIPFILE=$3
+ui_print() { echo "ui_print $1" > /proc/self/fd/$OUTFD; echo "ui_print" > /proc/self/fd/$OUTFD; }
+TMPDIR="/dev/tmp/voltrix-install-$$"
+mkdir -p "$TMPDIR" || exit 1
+if ! unzip -oq "$ZIPFILE" -d "$TMPDIR"; then ui_print "[VOLTRIX] Failed to extract module."; exit 1; fi
+if [ ! -f "$TMPDIR/module.prop" ] || [ ! -f "$TMPDIR/service.sh" ]; then ui_print "[VOLTRIX] Invalid module archive."; exit 1; fi
+MODPATH="/data/adb/modules_update/voltrix"
+mkdir -p "$MODPATH" || exit 1
+cp -af "$TMPDIR"/. "$MODPATH"/ || exit 1
+rm -rf "$MODPATH/META-INF"
+chmod 0755 "$MODPATH/service.sh" "$MODPATH/action.sh" "$MODPATH/uninstall.sh" 2>/dev/null
+chmod 0755 "$MODPATH/bin/voltrixd" "$MODPATH/bin/voltrixctl" 2>/dev/null
+mkdir -p /data/adb/voltrix
+chmod 0700 /data/adb/voltrix
+touch "$MODPATH/update"
+ui_print "[VOLTRIX] Rust module installed."
+ui_print "[VOLTRIX] Open the Action button once to install the popup companion and grant notification permission."
+rm -rf "$TMPDIR"
+exit 0

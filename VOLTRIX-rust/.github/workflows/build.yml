@@ -1,0 +1,43 @@
+name: Build VOLTRIX Rust
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: rustfmt, clippy
+      - uses: android-actions/setup-android@v3
+      - name: Install Android 17 SDK and NDK
+        run: sdkmanager "platforms;android-37" "build-tools;36.0.0" "ndk;28.2.13676358"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Format and test Rust core
+        run: cargo fmt --all && cargo test --all-targets
+      - name: Build Rust ARM64 binaries
+        run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" bash scripts/build-rust.sh
+      - name: Build shared WebUI assets
+        run: cd ui && npm install && npm run build
+      - name: Build popup companion
+        run: gradle -p popup-app :app:assembleDebug
+      - name: Package module
+        run: bash scripts/package-module.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voltrix-2.0.0-rust-arm64
+          path: VOLTRIX-2.0.0-rust.zip

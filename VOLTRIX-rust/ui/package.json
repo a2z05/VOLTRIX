@@ -1,0 +1,14 @@
+{
+  "name": "voltrix-webui",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "kernelsu": "^3.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}

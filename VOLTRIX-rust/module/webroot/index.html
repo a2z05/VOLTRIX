@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090a0d"><title>VOLTRIX</title><link rel="stylesheet" href="style.css"></head>
+<body><main id="app" class="shell">
+<header class="top"><div class="brand"><div class="mark">V</div><div><div class="eyebrow">ROOT CHARGING CONTROL</div><h1>VOLTRIX</h1></div></div><div class="version" id="version">2.0.1</div></header>
+<section class="hero"><div class="hero-copy"><span class="eyebrow">POWER STATUS</span><h2 id="statusTitle">Waiting for device…</h2><p id="statusDetail">Rust daemon · event-driven</p></div><div class="battery"><strong id="capacity">--</strong><span>%</span><i></i></div></section>
+<section class="section profiles-section"><div class="section-head"><h3>Choose charging profile</h3><span class="hint">Choose a mode</span></div><div class="profiles">
+<button class="profile" data-profile="fast"><span class="profile-icon">ϟ</span><b>67W</b><small>Fast charge</small></button>
+<button class="profile" data-profile="normal"><span class="profile-icon">◉</span><b>Normal</b><small>Balanced</small></button>
+<button class="profile" data-profile="slow"><span class="profile-icon">◷</span><b>Slow</b><small id="slowLabel">4 hour session</small></button>
+</div></section>
+<section class="section duration-section"><div class="section-head"><h3>Slow session</h3><span class="hint">Auto restore</span></div><div class="duration" id="durations">
+<button data-hours="1">1h</button><button data-hours="2">2h</button><button data-hours="4" class="selected">4h</button><button data-hours="6">6h</button><button data-hours="8">8h</button><button data-hours="12">12h</button></div></section>
+<section class="section settings"><div class="section-head"><h3>Charging settings</h3><span class="hint">Saved by Rust core</span></div><label class="setting"><span><b>Charge limit</b><small>Stop charging at this battery level</small></span><select id="limit"><option value="0">Off</option><option>70</option><option>75</option><option>80</option><option>85</option><option>90</option><option>95</option></select></label>
+<label class="setting"><span><b>Night hold</b><small>Hold at target until finish time</small></span><input id="night" type="checkbox"></label>
+<div class="night-options" id="nightOptions"><label>Target <select id="nightTarget"><option>70</option><option>75</option><option selected>80</option><option>85</option><option>90</option></select></label><label>Resume at <input id="nightFinish" type="time" value="07:00"></label></div>
+<label class="setting"><span><b>Charger popup</b><small>Heads-up chooser on connect</small></span><input id="popup" type="checkbox" checked></label></section>
+<section class="section diagnostics"><div class="section-head"><h3>Device diagnostics</h3><button class="text-btn" id="refresh">Refresh</button></div><div class="metrics"><div><small>Voltage</small><b id="voltage">--</b></div><div><small>Current</small><b id="current">--</b></div><div><small>Battery state</small><b id="state">--</b></div></div><p id="hardwareNote" class="note">Uses the original battery current node when writable. Kernel/vendor negotiation and thermal protections remain in control.</p></section>
+<div class="toast" id="toast" role="status"></div><footer>VOLTRIX 2.0 · Rust engine · vendor thermal protections untouched</footer></main><script src="app.js"></script><script src="ksu-bridge.js"></script></body></html>
