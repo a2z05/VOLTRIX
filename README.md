@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/banner.svg" alt="VOLTRIX" width="100%"></p>
 
-<p align="center">Charging control for rooted Android, with a Rust core. Built for the Poco X6.</p>
+<p align="center">Charging control for rooted Android, with a Rust core. tested on the Poco X6.</p>
 
 <p align="center">
 <img src="docs/app.svg" alt="App screen" width="45%">
@@ -35,4 +35,4 @@ cd rust && RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --tar
 
 ## Warning
 
-Early release, not yet verified on a device. Lifting thermal throttling adds heat and battery wear. Use at your own risk.
+Early release, not yet verified on other devices. Lifting thermal throttling adds heat and battery wear. Use at your own risk.
