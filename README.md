@@ -13,9 +13,9 @@
 - Set any wattage from 5 to 240 W for Fast, Normal and Slow. It is a ceiling: phone and charger set the real maximum.
 - Charge limit with 5% hysteresis.
 - Thermal gate that restores protection at your chosen temperature (48 °C at most).
-- Overnight slow charging that speeds up in the last hour.
+- Overnight charging with its own start time, ready-by time and target. The card offers it only during those hours, and it can start by itself. It uses the Slow wattage, then your selected speed in the last hour. After the ready-by time your normal limit applies again.
 - Small plug-in card, top or bottom, with adjustable duration.
-- No wakelock on battery. A small daemon checks for a charger every 5 seconds while the phone is awake.
+- No wakelock on battery. On battery the daemon has no timer: it sleeps until the kernel reports a power change.
 
 ## Install
 

@@ -18,6 +18,8 @@ public final class Card extends Service {
     private final TextView[] modes = new TextView[3];
     private final Handler timer = new Handler();
     private LinearLayout card;
+    private TextView night;
+    private boolean nightOn;
     private int seconds = 8;
     private Ui.Dots level;
     private final Runnable close = new Runnable() { public void run() { stopSelf(); } };
@@ -33,8 +35,14 @@ public final class Card extends Service {
             restartTimer();
             for (int i = 0; i < 3; i++) {
                 modes[i].setText(MODES[i] + "\n" + j.optString(MODES[i] + "_w") + " W");
-                Ui.select(modes[i], MODES[i].equals(j.optString("mode")));
+                Ui.select(modes[i], !j.optBoolean("night_active") && MODES[i].equals(j.optString("mode")));
             }
+            nightOn = j.optBoolean("night_active");
+            night.setVisibility(j.optBoolean("night_now") ? View.VISIBLE : View.GONE);
+            night.setText(nightOn
+                    ? "Overnight on: " + j.optString("night_target") + "% by " + Ui.clock(j.optString("night_by"))
+                    : "Overnight off, tap to start");
+            Ui.select(night, nightOn);
         }
     };
 
@@ -73,7 +81,7 @@ public final class Card extends Service {
             modes[i] = Ui.pill(this, mode, new View.OnClickListener() {
                 public void onClick(View v) {
                     for (int k = 0; k < 3; k++) Ui.select(modes[k], MODES[k].equals(mode));
-                    Ui.core("set mode " + mode, show);
+                    Ui.core("set mode " + mode + " session off", show);
                     restartTimer();
                 }
             });
@@ -81,6 +89,17 @@ public final class Card extends Service {
         LinearLayout row = Ui.row(this, modes);
         row.setPadding(0, m, 0, 0);
         card.addView(row);
+
+        night = Ui.pill(this, "Overnight", new View.OnClickListener() {
+            public void onClick(View v) {
+                Ui.core("set session " + (nightOn ? "off" : "on"), show);
+                restartTimer();
+            }
+        });
+        night.setVisibility(View.GONE);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        np.topMargin = Ui.dp(this, 8);
+        card.addView(night, np);
 
         int width = getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
@@ -98,5 +117,6 @@ public final class Card extends Service {
         timer.removeCallbacks(close);
         if (card != null) ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(card);
         card = null;
+        Ui.close();
     }
 }

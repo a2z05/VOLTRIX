@@ -2,6 +2,7 @@ package com.vnerxy.voltrix;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.TimePickerDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -12,6 +13,8 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.TimePicker;
+import java.util.Locale;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
@@ -19,7 +22,7 @@ public final class MainActivity extends Activity {
     private final TextView[] modes = new TextView[3];
     private final Handler tick = new Handler();
     private Ui.Dots level;
-    private TextView live, thermal, hot, limit, night, target, by, popup, secs, place, grant;
+    private TextView live, thermal, hot, limit, night, target, by, popup, secs, place, grant, from, auto;
     private JSONObject s = new JSONObject();
     private boolean visible;
     private LinearLayout root;
@@ -63,8 +66,8 @@ public final class MainActivity extends Activity {
             final String mode = MODES[i];
             modes[i] = Ui.pill(this, mode, new View.OnClickListener() {
                 public void onClick(View v) {
-                    if (mode.equals(s.optString("mode"))) ask(mode + " charging, watts (5 to 240)", mode + "_w", false);
-                    else send("mode", mode);
+                    if (mode.equals(s.optString("mode")) && !s.optBoolean("night_active")) ask(mode + " charging, watts (5 to 240)", mode + "_w", false);
+                    else send("mode", mode + " session off");
                 }
             });
         }
@@ -75,10 +78,12 @@ public final class MainActivity extends Activity {
         thermal = toggle("thermal");
         hot = item("hot", "Restore protection at °C (35 to 48)", false);
 
-        heading("Night charging");
+        heading("Overnight charging");
         night = toggle("night");
-        target = item("night_target", "Charge to percent", false);
-        by = item("night_by", "Ready by, 24-hour HHMM", true);
+        from = time("night_from");
+        by = time("night_by");
+        target = item("night_target", "Charge to percent (20 to 100)", false);
+        auto = toggle("night_auto");
 
         heading("Popup");
         popup = toggle("popup");
@@ -112,6 +117,23 @@ public final class MainActivity extends Activity {
         TextView h = Ui.text(this, t, 12, Ui.GREY);
         h.setPadding(0, 0, 0, Ui.dp(this, 2));
         add(h, 32);
+    }
+
+    private TextView time(final String key) {
+        TextView t = Ui.pill(this, key, new View.OnClickListener() {
+            public void onClick(View v) {
+                String now = s.optString(key, "0000");
+                if (!now.matches("[0-9]{4}")) return;
+                new TimePickerDialog(MainActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert,
+                    new TimePickerDialog.OnTimeSetListener() {
+                        public void onTimeSet(TimePicker p, int h, int m) {
+                            send(key, String.format(Locale.US, "%02d%02d", h, m));
+                        }
+                    }, Integer.parseInt(now.substring(0, 2)), Integer.parseInt(now.substring(2)), true).show();
+            }
+        });
+        add(t, 8);
+        return t;
     }
 
     private TextView item(final String key, final String prompt, final boolean digits) {
@@ -163,14 +185,17 @@ public final class MainActivity extends Activity {
         live.setText(state + "\n" + j.optDouble("watts") + " W now, " + j.optDouble("temp") + " °C" + note);
         for (int i = 0; i < 3; i++) {
             modes[i].setText(MODES[i] + "\n" + j.optString(MODES[i] + "_w") + " W");
-            Ui.select(modes[i], MODES[i].equals(j.optString("mode")));
+            Ui.select(modes[i], !j.optBoolean("night_active") && MODES[i].equals(j.optString("mode")));
         }
         limit.setText("Charge limit: " + ("0".equals(j.optString("limit")) ? "off" : j.optString("limit") + "%"));
         flag(thermal, "Lift thermal throttle in fast mode", j, "thermal");
         hot.setText("Restore protection at " + j.optString("hot") + " °C");
-        flag(night, "Slow charge overnight", j, "night");
+        flag(night, "Overnight option on the card", j, "night");
+        from.setText("Night starts " + Ui.clock(j.optString("night_from")));
+        by.setText("Ready by " + Ui.clock(j.optString("night_by")));
         target.setText("Charge to " + j.optString("night_target") + "%");
-        by.setText("Ready by " + j.optString("night_by"));
+        flag(auto, "Start by itself every night", j, "night_auto");
+        if (j.optBoolean("night_active")) live.append("\nOvernight charging is on");
         flag(popup, "Show card on plug-in", j, "popup");
         secs.setText("Card stays " + j.optString("card_secs") + " s");
         flag(place, "Card at top of screen", j, "card_top");
@@ -183,5 +208,5 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); visible = true; poll.run(); }
-    @Override protected void onPause() { super.onPause(); visible = false; tick.removeCallbacks(poll); }
+    @Override protected void onPause() { super.onPause(); visible = false; tick.removeCallbacks(poll); Ui.close(); }
 }

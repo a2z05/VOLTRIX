@@ -26,23 +26,43 @@ final class Ui {
 
     interface Done { void done(JSONObject state); }
 
-    /** Runs the core as root off the UI thread. state is null on failure. */
+    private static Process shell;
+    private static BufferedReader reply;
+
+    /** Runs the core through one reused root shell. state is null on failure. */
     static void core(final String args, final Done cb) {
         IO.execute(new Runnable() {
             public void run() {
                 JSONObject j = null;
                 try {
-                    Process p = new ProcessBuilder("su", "-c",
-                            "/data/adb/modules/voltrix/bin/voltrix " + args).start();
-                    BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
-                    String line = r.readLine();
-                    p.waitFor();
-                    if (line != null) j = new JSONObject(line);
-                } catch (Exception ignored) { }
+                    if (shell == null) {
+                        shell = new ProcessBuilder("su").start();
+                        reply = new BufferedReader(new InputStreamReader(shell.getInputStream()));
+                    }
+                    String cmd = "/data/adb/modules/voltrix/bin/voltrix " + args + " 2>/dev/null || echo ERR\n";
+                    shell.getOutputStream().write(cmd.getBytes("UTF-8"));
+                    shell.getOutputStream().flush();
+                    String line = reply.readLine();
+                    if (line == null) drop(); else if (line.startsWith("{")) j = new JSONObject(line);
+                } catch (Exception e) { drop(); }
                 final JSONObject out = j;
                 MAIN.post(new Runnable() { public void run() { cb.done(out); } });
             }
         });
+    }
+
+    private static void drop() {
+        if (shell != null) shell.destroy();
+        shell = null;
+    }
+
+    /** Ends the root shell once nothing is on screen. */
+    static void close() {
+        IO.execute(new Runnable() { public void run() { drop(); } });
+    }
+
+    static String clock(String hhmm) {
+        return hhmm.length() == 4 ? hhmm.substring(0, 2) + ":" + hhmm.substring(2) : hhmm;
     }
 
     static int dp(Context c, float v) {
@@ -113,7 +133,7 @@ final class Ui {
             pitch = dp(c, 1) * pitchDp;
         }
 
-        void set(String v) { s = v; requestLayout(); invalidate(); }
+        void set(String v) { if (v.equals(s)) return; s = v; requestLayout(); invalidate(); }
 
         @Override protected void onMeasure(int w, int h) {
             setMeasuredDimension((int) (pitch * Math.max(1, s.length() * 6 - 1)), (int) (pitch * 7));
