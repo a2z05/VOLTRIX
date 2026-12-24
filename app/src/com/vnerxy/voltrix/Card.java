@@ -18,6 +18,7 @@ public final class Card extends Service {
     private final TextView[] modes = new TextView[3];
     private final Handler timer = new Handler();
     private LinearLayout card;
+    private int seconds = 8;
     private Ui.Dots level;
     private final Runnable close = new Runnable() { public void run() { stopSelf(); } };
     private final Ui.Done show = new Ui.Done() {
@@ -25,6 +26,11 @@ public final class Card extends Service {
             if (card == null) return;
             if (j == null) { Ui.failed(Card.this); return; }
             level.set(j.optInt("cap") + "%");
+            seconds = j.optInt("card_secs", 8);
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) card.getLayoutParams();
+            lp.gravity = (j.optInt("card_top") == 1 ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
+            ((WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(card, lp);
+            restartTimer();
             for (int i = 0; i < 3; i++) {
                 modes[i].setText(MODES[i] + "\n" + j.optString(MODES[i] + "_w") + " W");
                 Ui.select(modes[i], MODES[i].equals(j.optString("mode")));
@@ -43,7 +49,7 @@ public final class Card extends Service {
 
     private void restartTimer() {
         timer.removeCallbacks(close);
-        timer.postDelayed(close, 8000);
+        timer.postDelayed(close, seconds * 1000L);
     }
 
     private void build() {

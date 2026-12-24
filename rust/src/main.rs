@@ -6,10 +6,11 @@ const CFG: &str = "/data/adb/voltrix/config";
 const BATT: &str = "/sys/class/power_supply/battery";
 const QB: &str = "/sys/class/qcom-battery";
 const PKG: &str = "com.vnerxy.voltrix";
-const DEFAULTS: [(&str, &str); 12] = [
+const DEFAULTS: [(&str, &str); 14] = [
     ("mode", "fast"), ("fast_w", "67"), ("normal_w", "27"), ("slow_w", "15"),
     ("limit", "0"), ("thermal", "1"), ("hot", "45"), ("cool", "40"),
     ("night", "0"), ("night_target", "80"), ("night_by", "0700"), ("popup", "1"),
+    ("card_secs", "8"), ("card_top", "0"),
 ];
 
 struct Cfg(BTreeMap<String, String>);
@@ -46,7 +47,8 @@ fn valid(k: &str, v: &str) -> Option<String> {
         "hot" => num(35, 48),
         "cool" => num(30, 46),
         "night_target" => num(20, 100),
-        "thermal" | "night" | "popup" => num(0, 1),
+        "card_secs" => num(3, 60),
+        "thermal" | "night" | "popup" | "card_top" => num(0, 1),
         "night_by" => {
             let ok = v.len() == 4 && v.bytes().all(|b| b.is_ascii_digit())
                 && v[..2] < *"24" && v[2..] < *"60";
@@ -179,8 +181,9 @@ fn daemon() {
     let mut was = false;
     loop {
         let c = Cfg::load();
-        apply(&c);
         let now = online();
+        // On battery nothing is written; one last pass runs after unplugging.
+        if now || was { apply(&c); }
         if now && !was && c.on("popup") {
             let _ = Command::new("/system/bin/appops").args(["set", PKG, "SYSTEM_ALERT_WINDOW", "allow"]).output();
             let _ = Command::new("/system/bin/cmd").args(["package", "set-stopped-state", PKG, "false"]).output();
@@ -191,7 +194,7 @@ fn daemon() {
             am(&["stopservice", "-n", &card]);
         }
         was = now;
-        thread::sleep(Duration::from_secs(if now { 1 } else { 3 }));
+        thread::sleep(Duration::from_secs(if now { 1 } else { 5 }));
     }
 }
 
@@ -200,6 +203,12 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("daemon") => daemon(),
         Some("reset") => reset(),
+        Some("defaults") => {
+            let _ = fs::remove_file(CFG);
+            let c = Cfg::load();
+            apply(&c);
+            println!("{}", status(&c));
+        }
         Some("status") => println!("{}", status(&Cfg::load())),
         Some("set") if args.len() >= 3 && args.len() % 2 == 1 => {
             let mut c = Cfg::load();
@@ -213,6 +222,6 @@ fn main() {
             apply(&c); // applied before this command returns
             println!("{}", status(&c));
         }
-        _ => { eprintln!("usage: voltrix daemon|status|reset|set KEY VALUE..."); std::process::exit(2) }
+        _ => { eprintln!("usage: voltrix daemon|status|reset|defaults|set KEY VALUE..."); std::process::exit(2) }
     }
 }

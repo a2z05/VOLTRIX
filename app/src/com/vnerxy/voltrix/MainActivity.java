@@ -19,15 +19,26 @@ public final class MainActivity extends Activity {
     private final TextView[] modes = new TextView[3];
     private final Handler tick = new Handler();
     private Ui.Dots level;
-    private TextView live, thermal, hot, limit, night, target, by, popup;
+    private TextView live, thermal, hot, limit, night, target, by, popup, secs, place, grant;
     private JSONObject s = new JSONObject();
+    private boolean visible;
     private LinearLayout root;
 
     private final Ui.Done show = new Ui.Done() {
-        public void done(JSONObject j) { if (j == null) live.setText("Module not reachable. Grant root and reboot."); else render(j); }
+        public void done(JSONObject j) { tick.removeCallbacks(poll);
+            if (j == null) {
+                // Stop polling so a denied request is not repeated every two seconds.
+                live.setText("Root access needed.\nAllow it in the prompt. KernelSU and APatch show none: enable VOLTRIX in the manager, then tap below.");
+                grant.setVisibility(View.VISIBLE);
+            } else {
+                grant.setVisibility(View.GONE);
+                render(j);
+                if (visible) tick.postDelayed(poll, 2000);
+            }
+        }
     };
     private final Runnable poll = new Runnable() {
-        public void run() { Ui.core("status", show); tick.postDelayed(this, 2000); }
+        public void run() { Ui.core("status", show); }
     };
 
     @Override protected void onCreate(Bundle b) {
@@ -41,6 +52,11 @@ public final class MainActivity extends Activity {
         add(level, 36);
         live = Ui.text(this, "Reading battery", 14, Ui.GREY);
         add(live, 14);
+        grant = Ui.pill(this, "Ask for root again", new View.OnClickListener() {
+            public void onClick(View v) { poll.run(); }
+        });
+        add(grant, 12);
+        grant.setVisibility(View.GONE);
 
         heading("Speed (tap the selected one to set any wattage)");
         for (int i = 0; i < 3; i++) {
@@ -66,6 +82,19 @@ public final class MainActivity extends Activity {
 
         heading("Popup");
         popup = toggle("popup");
+        secs = item("card_secs", "Seconds on screen (3 to 60)", false);
+        place = toggle("card_top");
+
+        heading("Reset");
+        add(Ui.pill(this, "Restore default settings", new View.OnClickListener() {
+            public void onClick(View v) {
+                new AlertDialog.Builder(MainActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Restore default settings?").setNegativeButton("Cancel", null)
+                    .setPositiveButton("Restore", new DialogInterface.OnClickListener() {
+                        public void onClick(DialogInterface d, int w) { Ui.core("defaults", show); }
+                    }).show();
+            }
+        }), 8);
 
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BLACK);
@@ -143,6 +172,8 @@ public final class MainActivity extends Activity {
         target.setText("Charge to " + j.optString("night_target") + "%");
         by.setText("Ready by " + j.optString("night_by"));
         flag(popup, "Show card on plug-in", j, "popup");
+        secs.setText("Card stays " + j.optString("card_secs") + " s");
+        flag(place, "Card at top of screen", j, "card_top");
     }
 
     private void flag(TextView t, String label, JSONObject j, String key) {
@@ -151,6 +182,6 @@ public final class MainActivity extends Activity {
         Ui.select(t, on);
     }
 
-    @Override protected void onResume() { super.onResume(); poll.run(); }
-    @Override protected void onPause() { super.onPause(); tick.removeCallbacks(poll); }
+    @Override protected void onResume() { super.onResume(); visible = true; poll.run(); }
+    @Override protected void onPause() { super.onPause(); visible = false; tick.removeCallbacks(poll); }
 }
